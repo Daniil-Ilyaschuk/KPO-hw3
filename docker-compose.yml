@@ -1,0 +1,64 @@
+services:
+  file_storing_service:
+    build:
+      context: ./file_storing_service
+    container_name: vyshbuild_file_storing
+    environment:
+      STORAGE_DIR: /data/artifacts
+      DB_PATH: /data/db/storing.db
+      MAX_FILE_SIZE_MB: "20"
+    ports:
+      - "8001:8001"
+    volumes:
+      - storing_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  file_analysis_service:
+    build:
+      context: ./file_analysis_service
+    container_name: vyshbuild_file_analysis
+    environment:
+      DB_PATH: /data/db/analysis.db
+      FILE_STORING_SERVICE_URL: http://file_storing_service:8001
+      HTTP_TIMEOUT_SECONDS: "10"
+    ports:
+      - "8002:8002"
+    volumes:
+      - analysis_data:/data
+    depends_on:
+      - file_storing_service
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  api_gateway:
+    build:
+      context: ./api_gateway
+    container_name: vyshbuild_api_gateway
+    environment:
+      FILE_STORING_SERVICE_URL: http://file_storing_service:8001
+      FILE_ANALYSIS_SERVICE_URL: http://file_analysis_service:8002
+      HTTP_TIMEOUT_SECONDS: "10"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - file_storing_service
+      - file_analysis_service
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  storing_data:
+  analysis_data:
