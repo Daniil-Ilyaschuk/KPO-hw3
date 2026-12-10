@@ -1,0 +1,183 @@
+{
+  "info": {
+    "name": "ВышBuild API Gateway",
+    "description": "Коллекция запросов для проверки учебного CI-лайт сервиса «ВышBuild» (КПО ДЗ-3)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "assignment_id",
+      "value": "hw3"
+    },
+    {
+      "key": "submission_id",
+      "value": ""
+    },
+    {
+      "key": "report_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check (Gateway + сервисы)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        }
+      }
+    },
+    {
+      "name": "2. Сдать работу (сохранить + синхронный анализ)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const data = pm.response.json();",
+              "if (data.submission && data.submission.submission_id) {",
+              "    pm.collectionVariables.set('submission_id', data.submission.submission_id);",
+              "}",
+              "if (data.report && data.report.report_id) {",
+              "    pm.collectionVariables.set('report_id', data.report.report_id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student_name",
+              "value": "Иван Петров",
+              "type": "text"
+            },
+            {
+              "key": "assignment_id",
+              "value": "{{assignment_id}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/submissions",
+          "host": ["{{base_url}}"],
+          "path": ["submissions"]
+        },
+        "description": "Прикрепите .zip архив или файл исходного кода в поле file."
+      }
+    },
+    {
+      "name": "3. Сводка преподавателя по заданию",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/assignments/{{assignment_id}}/reports",
+          "host": ["{{base_url}}"],
+          "path": ["assignments", "{{assignment_id}}", "reports"]
+        }
+      }
+    },
+    {
+      "name": "4. Список сдач (с фильтром по заданию)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions?assignment_id={{assignment_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["submissions"],
+          "query": [
+            {
+              "key": "assignment_id",
+              "value": "{{assignment_id}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Метаданные конкретной сдачи",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions/{{submission_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["submissions", "{{submission_id}}"]
+        }
+      }
+    },
+    {
+      "name": "6. Скачать сохранённый артефакт",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions/{{submission_id}}/file",
+          "host": ["{{base_url}}"],
+          "path": ["submissions", "{{submission_id}}", "file"]
+        }
+      }
+    },
+    {
+      "name": "7. Получить build-отчёт по ID сдачи",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions/{{submission_id}}/report",
+          "host": ["{{base_url}}"],
+          "path": ["submissions", "{{submission_id}}", "report"]
+        }
+      }
+    },
+    {
+      "name": "8. Получить build-отчёт по ID отчёта",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/reports/{{report_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["reports", "{{report_id}}"]
+        }
+      }
+    },
+    {
+      "name": "9. Повторный запуск анализа для сдачи",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions/{{submission_id}}/reanalyze",
+          "host": ["{{base_url}}"],
+          "path": ["submissions", "{{submission_id}}", "reanalyze"]
+        },
+        "description": "Полезно после восстановления File Analysis Service при частичном сбое (partial_failure)."
+      }
+    }
+  ]
+}
